@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>J.A.R.V.I.S. — IA Interactiva en Tiempo Real</title>
+  <title>J.A.R.V.I.S. — IA Interactiva (Sin API Key)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Puter.js: IA gratuita sin necesidad de API Keys -->
+  <script src="https://js.puter.com/v2/"></script>
 
   <style>
     :root {
       --bg-deep: #030912;
-      --bg-panel: rgba(7, 22, 38, 0.78);
+      --bg-panel: rgba(7, 22, 38, 0.8);
       --cyan: #00e5ff;
       --cyan-soft: rgba(0, 229, 255, 0.25);
       --cyan-glow: rgba(0, 229, 255, 0.55);
-      --blue: #2563eb;
-      --amber: #f59e0b;
       --danger: #ef4444;
       --text: #e2f6ff;
       --text-dim: #7fb4cc;
@@ -38,7 +38,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Fondo futurista con cuadrícula sutil */
     body {
       background:
         radial-gradient(circle at 50% 42%, rgba(0, 229, 255, 0.12) 0%, rgba(3, 9, 18, 0.96) 62%),
@@ -48,7 +47,6 @@
       background-size: 100% 100%, 36px 36px, 36px 36px, 100% 100%;
     }
 
-    /* Video de cámara en segundo plano cuando está activa */
     #cameraVideo {
       position: fixed;
       inset: 0;
@@ -69,13 +67,12 @@
       transform: scaleX(-1);
     }
 
-    /* Capa de viñeta y escáner HUD */
     .hud-overlay {
       position: fixed;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(2, 8, 16, 0.85) 100%);
+      background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(2, 8, 16, 0.86) 100%);
     }
 
     .hud-corner {
@@ -92,7 +89,6 @@
     .bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
     .br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
 
-    /* Contenedor principal */
     .app-shell {
       position: relative;
       z-index: 5;
@@ -136,7 +132,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-dim);
       letter-spacing: 0.08em;
@@ -149,7 +145,6 @@
       height: 8px;
       border-radius: 50%;
       background: #475569;
-      box-shadow: 0 0 8px rgba(71, 85, 105, 0.7);
       transition: background 0.3s, box-shadow 0.3s;
     }
 
@@ -161,6 +156,11 @@
     .status-dot.speaking {
       background: #38bdf8;
       box-shadow: 0 0 14px #38bdf8;
+    }
+
+    .status-dot.thinking {
+      background: #f59e0b;
+      box-shadow: 0 0 12px #f59e0b;
     }
 
     .status-dot.error {
@@ -184,7 +184,6 @@
 
     .icon-btn:hover {
       background: rgba(0, 229, 255, 0.18);
-      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
     }
 
     /* ===================== REACTOR CENTRAL ===================== */
@@ -195,13 +194,13 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      padding: 12px 0;
+      padding: 10px 0;
     }
 
     .reactor-wrap {
       position: relative;
-      width: 230px;
-      height: 230px;
+      width: 224px;
+      height: 224px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -216,17 +215,16 @@
     }
 
     .ring-outer {
-      width: 226px;
-      height: 226px;
+      width: 220px;
+      height: 220px;
       border-top-color: var(--cyan);
       border-bottom-color: rgba(0, 229, 255, 0.35);
       animation: spinSlow 14s linear infinite;
-      box-shadow: 0 0 22px rgba(0, 229, 255, 0.14);
     }
 
     .ring-mid {
-      width: 184px;
-      height: 184px;
+      width: 178px;
+      height: 178px;
       border-left-color: rgba(56, 189, 248, 0.85);
       border-right-color: rgba(0, 229, 255, 0.25);
       border-style: dashed;
@@ -234,16 +232,16 @@
     }
 
     .ring-inner {
-      width: 142px;
-      height: 142px;
+      width: 138px;
+      height: 138px;
       border: 2px solid rgba(0, 229, 255, 0.5);
       box-shadow: inset 0 0 26px rgba(0, 229, 255, 0.28), 0 0 24px rgba(0, 229, 255, 0.28);
-      transition: transform 0.08s ease-out;
+      transition: transform 0.2s ease;
     }
 
     .core-orb {
-      width: 102px;
-      height: 102px;
+      width: 100px;
+      height: 100px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #b8f7ff 0%, #00e5ff 42%, #0284c7 82%, #07192d 100%);
       box-shadow: 0 0 32px rgba(0, 229, 255, 0.65), inset 0 0 18px #ffffff;
@@ -255,18 +253,28 @@
       font-weight: 800;
       letter-spacing: 0.14em;
       color: #021322;
-      transition: transform 0.08s ease-out, box-shadow 0.2s ease, background 0.3s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .reactor-wrap.offline .core-orb {
-      background: radial-gradient(circle at 35% 35%, #64748b 0%, #1e293b 65%, #0f172a 100%);
-      color: var(--cyan);
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.22);
+    .reactor-wrap.listening .core-orb {
+      animation: pulseOrb 1.2s ease-in-out infinite;
+    }
+
+    .reactor-wrap.thinking .core-orb {
+      background: radial-gradient(circle at 35% 35%, #fef3c7 0%, #f59e0b 50%, #b45309 90%);
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.75);
+      animation: pulseOrb 0.8s ease-in-out infinite;
     }
 
     .reactor-wrap.speaking .core-orb {
       background: radial-gradient(circle at 35% 35%, #e0f9ff 0%, #38bdf8 45%, #00e5ff 85%, #0284c7 100%);
       box-shadow: 0 0 46px rgba(0, 229, 255, 0.95), inset 0 0 24px #ffffff;
+      animation: pulseOrb 0.7s ease-in-out infinite;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
     }
 
     @keyframes spinSlow {
@@ -280,25 +288,28 @@
     }
 
     .telemetry-readout {
-      margin-top: 20px;
+      margin-top: 18px;
       text-align: center;
-      max-width: 92%;
+      width: 100%;
+      max-height: 140px;
+      overflow-y: auto;
+      padding: 0 8px;
     }
 
     .hud-message {
       font-size: 1.05rem;
       font-weight: 600;
       color: var(--text);
-      letter-spacing: 0.04em;
-      min-height: 26px;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      line-height: 1.38;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
     }
 
     .hud-sub {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--text-dim);
-      margin-top: 4px;
-      letter-spacing: 0.06em;
+      margin-top: 6px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     /* ===================== CONTROLES INFERIORES ===================== */
@@ -319,11 +330,11 @@
       background: var(--bg-panel);
       color: var(--text);
       border-radius: 16px;
-      padding: 12px 10px;
+      padding: 12px 8px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -336,11 +347,10 @@
 
     .hud-btn:hover {
       border-color: var(--cyan);
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.22);
     }
 
     .hud-btn.active {
-      background: rgba(0, 229, 255, 0.2);
+      background: rgba(0, 229, 255, 0.22);
       border-color: var(--cyan);
       color: #ffffff;
       box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
@@ -358,7 +368,6 @@
       color: #fecaca;
     }
 
-    /* Barra de texto opcional */
     .text-bar {
       display: flex;
       gap: 8px;
@@ -378,7 +387,7 @@
       font-family: 'Rajdhani', sans-serif;
       font-size: 1rem;
       font-weight: 500;
-      padding: 6px 6px;
+      padding: 6px;
     }
 
     .text-bar input::placeholder {
@@ -397,17 +406,12 @@
       cursor: pointer;
     }
 
-    .send-btn:hover {
-      background: rgba(0, 229, 255, 0.3);
-      color: #ffffff;
-    }
-
     /* ===================== MODAL DE CONFIGURACIÓN ===================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(2, 8, 16, 0.82);
+      background: rgba(2, 8, 16, 0.84);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -440,7 +444,7 @@
 
     .modal-header h2 {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--cyan);
       letter-spacing: 0.12em;
     }
@@ -467,7 +471,6 @@
       letter-spacing: 0.05em;
     }
 
-    .field input,
     .field select,
     .field textarea {
       width: 100%;
@@ -481,22 +484,12 @@
       outline: none;
     }
 
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      border-color: var(--cyan);
-    }
-
     .field small {
       display: block;
       margin-top: 5px;
       font-size: 0.78rem;
       color: var(--text-dim);
       line-height: 1.35;
-    }
-
-    .field small a {
-      color: var(--cyan);
     }
 
     .save-btn {
@@ -530,8 +523,8 @@
       <div class="brand">
         <span class="brand-title">J.A.R.V.I.S.</span>
         <span class="brand-status">
-          <span class="status-dot" id="statusDot"></span>
-          <span id="statusText">EN ESPERA</span>
+          <span class="status-dot online" id="statusDot"></span>
+          <span id="statusText">LISTO • SIN API KEY</span>
         </span>
       </div>
       <div style="display:flex; gap:8px;">
@@ -542,7 +535,7 @@
             <path d="M15 14a3 3 0 0 1-5.12 2.12L9 15"/>
           </svg>
         </button>
-        <button class="icon-btn" id="settingsBtn" title="Configuración y API Key">
+        <button class="icon-btn" id="settingsBtn" title="Configuración">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -553,40 +546,41 @@
 
     <!-- REACTOR CENTRAL -->
     <section class="core-stage">
-      <div class="reactor-wrap offline" id="reactorWrap">
+      <div class="reactor-wrap" id="reactorWrap">
         <div class="ring ring-outer"></div>
         <div class="ring ring-mid"></div>
-        <div class="ring ring-inner" id="ringInner"></div>
-        <div class="core-orb" id="coreOrb">INICIAR</div>
+        <div class="ring ring-inner"></div>
+        <div class="core-orb" id="coreOrb">HABLAR</div>
       </div>
 
       <div class="telemetry-readout">
-        <p class="hud-message" id="hudMessage">Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.</p>
-        <p class="hud-sub" id="hudSub">VOZ + VISIÓN + BÚSQUEDA EN INTERNET EN VIVO</p>
+        <p class="hud-message" id="hudMessage">Toca el núcleo o "HABLAR" para conversar con J.A.R.V.I.S.</p>
+        <p class="hud-sub" id="hudSub">VOZ + CÁMARA + IA GRATUITA (PUTER.JS)</p>
       </div>
     </section>
 
     <!-- CONTROLES INFERIORES -->
     <footer class="bottom-dock">
       <div class="controls-row">
-        <button class="hud-btn" id="micBtn" disabled>
+        <button class="hud-btn" id="autoListenBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          <span id="autoListenLabel">CONTINUO</span>
+        </button>
+
+        <button class="hud-btn primary" id="talkBtn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="9" y="2" width="6" height="11" rx="3"/>
             <path d="M5 10a7 7 0 0 0 14 0"/>
             <line x1="12" y1="17" x2="12" y2="22"/>
           </svg>
-          <span id="micBtnLabel">MICRÓFONO</span>
+          <span id="talkBtnLabel">HABLAR</span>
         </button>
 
-        <button class="hud-btn primary" id="connectBtn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
-            <line x1="12" y1="2" x2="12" y2="12"/>
-          </svg>
-          <span id="connectBtnLabel">CONECTAR</span>
-        </button>
-
-        <button class="hud-btn" id="camBtn" disabled>
+        <button class="hud-btn" id="camBtn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="23 7 16 12 23 17 23 7"/>
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
@@ -611,31 +605,22 @@
       </div>
 
       <div class="field">
-        <label for="apiKeyInput">Google AI Studio API Key</label>
-        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+        <label for="modelSelect">Cerebro de IA (Gratis con Puter)</label>
+        <select id="modelSelect">
+          <option value="gpt-4o-mini">GPT-4o Mini (Rápido + Visión)</option>
+          <option value="gpt-4o">GPT-4o (Avanzado + Visión)</option>
+          <option value="perplexity/sonar">Perplexity Sonar (Búsqueda en Internet)</option>
+          <option value="claude-sonnet-4">Claude Sonnet (Conversación natural)</option>
+        </select>
         <small>
-          Se guarda únicamente en tu navegador (nunca se sube a GitHub). Consíguela gratis en
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>.
+          No necesitas API Key. La primera vez que hables se abrirá una ventana de Puter para iniciar sesión gratis.
+          Si quieres investigar noticias o datos de hoy, elige <strong>Perplexity Sonar</strong>.
         </small>
       </div>
 
       <div class="field">
-        <label for="modelSelect">Modelo en tiempo real</label>
-        <select id="modelSelect">
-          <option value="models/gemini-4-live">Gemini 4 Live (Recomendado)</option>
-          <option value="models/gemini-3.8-live">Gemini 3.8 Live</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="voiceSelect">Voz de J.A.R.V.I.S.</label>
-        <select id="voiceSelect">
-          <option value="Fenrir">Fenrir (Profunda / Estilo Jarvis)</option>
-          <option value="Charon">Charon (Seria y elegante)</option>
-          <option value="Puck">Puck (Dinámica)</option>
-          <option value="Kore">Kore (Femenina clara)</option>
-          <option value="Aoede">Aoede (Femenina cálida)</option>
-        </select>
+        <label for="voiceSelect">Voz en español (del navegador)</label>
+        <select id="voiceSelect"></select>
       </div>
 
       <div class="field">
@@ -648,276 +633,108 @@
   </div>
 
   <script>
-    /* =====================================================================
-       CONFIGURACIÓN Y ESTADO
-       ===================================================================== */
     const DEFAULT_PROMPT =
       "Eres J.A.R.V.I.S., el asistente de inteligencia artificial futurista inspirado en Iron Man. " +
       "Hablas siempre en español con tono sereno, brillante, leal y un toque sutil de ingenio británico. " +
-      "Respondes de forma natural y concisa para una conversación fluida por voz. " +
-      "Tienes acceso a Búsqueda de Google en tiempo real: úsala siempre que te pregunten por noticias, clima, precios, resultados deportivos, fechas recientes o cualquier dato actualizado de internet. " +
-      "Cuando la cámara esté activa, puedes ver al usuario y su entorno en tiempo real; describe o ayuda con lo que ves cuando te lo pidan.";
+      "Respondes de forma clara y concisa (máximo 3 o 4 frases cortas) para que la conversación por voz sea fluida. " +
+      "No uses asteriscos ni símbolos raros de Markdown porque tu respuesta se leerá en voz alta.";
 
     const STORAGE_KEYS = {
-      apiKey: "jarvis_api_key",
-      model: "jarvis_model",
-      voice: "jarvis_voice",
-      prompt: "jarvis_prompt_v2"
+      model: "jarvis_puter_model",
+      voice: "jarvis_puter_voice",
+      prompt: "jarvis_puter_prompt"
     };
 
     const $ = (id) => document.getElementById(id);
 
     const state = {
-      ws: null,
-      connected: false,
-      setupReady: false,
-      micActive: false,
+      listening: false,
+      thinking: false,
+      speaking: false,
+      continuousMode: false,
       camActive: false,
       facingMode: "user",
-      micStream: null,
       camStream: null,
-      inputCtx: null,
-      processor: null,
-      playbackCtx: null,
-      nextPlayTime: 0,
-      activeSources: [],
-      frameTimer: null
+      recognition: null,
+      history: []
     };
 
-    /* ===================== CARGAR CONFIGURACIÓN ===================== */
+    /* ===================== CONFIGURACIÓN Y VOCES ===================== */
+    function populateVoices() {
+      const select = $("voiceSelect");
+      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      const esVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("es"));
+      const list = esVoices.length ? esVoices : voices;
+
+      select.innerHTML = "";
+      list.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      const savedVoice = localStorage.getItem(STORAGE_KEYS.voice);
+      if (savedVoice && [...select.options].some((o) => o.value === savedVoice)) {
+        select.value = savedVoice;
+      }
+    }
+
+    if (window.speechSynthesis) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
     function loadSettings() {
-      $("apiKeyInput").value = localStorage.getItem(STORAGE_KEYS.apiKey) || "";
-      $("modelSelect").value = localStorage.getItem(STORAGE_KEYS.model) || "models/gemini-4-live";
-      $("voiceSelect").value = localStorage.getItem(STORAGE_KEYS.voice) || "Fenrir";
+      $("modelSelect").value = localStorage.getItem(STORAGE_KEYS.model) || "gpt-4o-mini";
       $("promptInput").value = localStorage.getItem(STORAGE_KEYS.prompt) || DEFAULT_PROMPT;
     }
     loadSettings();
 
     function getSettings() {
       return {
-        apiKey: ($("apiKeyInput").value || "").trim(),
-        model: $("modelSelect").value || "models/gemini-4-live",
-        voice: $("voiceSelect").value || "Fenrir",
+        model: $("modelSelect").value || "gpt-4o-mini",
+        voiceName: $("voiceSelect").value || "",
         prompt: ($("promptInput").value || DEFAULT_PROMPT).trim()
       };
     }
 
-    function setStatus(label, dotClass, msg, sub) {
-      $("statusText").textContent = label;
-      $("statusDot").className = "status-dot " + (dotClass || "");
-      if (msg !== undefined) $("hudMessage").textContent = msg;
+    function setUIState(mode, statusLabel, message, sub) {
+      const wrap = $("reactorWrap");
+      wrap.classList.remove("listening", "thinking", "speaking");
+      if (mode) wrap.classList.add(mode);
+
+      const dotClass = mode === "thinking" ? "thinking" : mode === "speaking" ? "speaking" : mode === "error" ? "error" : "online";
+      $("statusDot").className = "status-dot " + dotClass;
+      $("statusText").textContent = statusLabel;
+
+      if (mode === "listening") $("coreOrb").textContent = "ESCUCHO";
+      else if (mode === "thinking") $("coreOrb").textContent = "PROCESO";
+      else if (mode === "speaking") $("coreOrb").textContent = "HABLO";
+      else $("coreOrb").textContent = "HABLAR";
+
+      if (message !== undefined) $("hudMessage").textContent = message;
       if (sub !== undefined) $("hudSub").textContent = sub;
     }
 
-    function openSettings() { $("settingsModal").classList.add("open"); }
-    function closeSettings() { $("settingsModal").classList.remove("open"); }
-
-    $("settingsBtn").addEventListener("click", openSettings);
-    $("closeSettingsBtn").addEventListener("click", closeSettings);
+    $("settingsBtn").addEventListener("click", () => $("settingsModal").classList.add("open"));
+    $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
     $("saveSettingsBtn").addEventListener("click", () => {
       const cfg = getSettings();
-      localStorage.setItem(STORAGE_KEYS.apiKey, cfg.apiKey);
       localStorage.setItem(STORAGE_KEYS.model, cfg.model);
-      localStorage.setItem(STORAGE_KEYS.voice, cfg.voice);
+      localStorage.setItem(STORAGE_KEYS.voice, cfg.voiceName);
       localStorage.setItem(STORAGE_KEYS.prompt, cfg.prompt);
-      closeSettings();
-      setStatus("CONFIGURADO", "", "Configuración guardada. Listo para conectar.", "TOCA CONECTAR PARA INICIAR");
+      $("settingsModal").classList.remove("open");
+      setUIState("", "CONFIGURADO", "Configuración guardada. Listo para conversar.", cfg.model.toUpperCase());
     });
-
-    /* ===================== UTILIDADES AUDIO PCM / BASE64 ===================== */
-    function downsampleBuffer(buffer, inputRate, outputRate) {
-      if (outputRate === inputRate) return buffer;
-      const ratio = inputRate / outputRate;
-      const newLength = Math.round(buffer.length / ratio);
-      const result = new Float32Array(newLength);
-      let offsetResult = 0;
-      let offsetBuffer = 0;
-      while (offsetResult < result.length) {
-        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
-        let accum = 0;
-        let count = 0;
-        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
-          accum += buffer[i];
-          count++;
-        }
-        result[offsetResult] = count > 0 ? accum / count : 0;
-        offsetResult++;
-        offsetBuffer = nextOffsetBuffer;
-      }
-      return result;
-    }
-
-    function floatTo16BitPCM(float32Array) {
-      const buffer = new ArrayBuffer(float32Array.length * 2);
-      const view = new DataView(buffer);
-      for (let i = 0; i < float32Array.length; i++) {
-        let s = Math.max(-1, Math.min(1, float32Array[i]));
-        view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      }
-      return new Uint8Array(buffer);
-    }
-
-    function uint8ToBase64(bytes) {
-      let binary = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-      }
-      return btoa(binary);
-    }
-
-    function base64ToInt16(base64) {
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new Int16Array(bytes.buffer);
-    }
-
-    /* ===================== REPRODUCCIÓN DE VOZ DE JARVIS (24kHz PCM) ===================== */
-    function ensurePlaybackContext() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!state.playbackCtx) {
-        state.playbackCtx = new AudioCtx({ sampleRate: 24000 });
-      }
-      if (state.playbackCtx.state === "suspended") {
-        state.playbackCtx.resume();
-      }
-    }
-
-    function stopJarvisAudio() {
-      state.activeSources.forEach((src) => {
-        try { src.stop(); } catch (_) {}
-      });
-      state.activeSources = [];
-      state.nextPlayTime = 0;
-      $("reactorWrap").classList.remove("speaking");
-    }
-
-    function playPcm24kChunk(base64Audio) {
-      ensurePlaybackContext();
-      const int16 = base64ToInt16(base64Audio);
-      const float32 = new Float32Array(int16.length);
-      for (let i = 0; i < int16.length; i++) {
-        float32[i] = int16[i] / 32768;
-      }
-
-      const audioBuffer = state.playbackCtx.createBuffer(1, float32.length, 24000);
-      audioBuffer.getChannelData(0).set(float32);
-
-      const source = state.playbackCtx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(state.playbackCtx.destination);
-
-      const now = state.playbackCtx.currentTime;
-      if (state.nextPlayTime < now) {
-        state.nextPlayTime = now + 0.03;
-      }
-
-      source.start(state.nextPlayTime);
-      state.nextPlayTime += audioBuffer.duration;
-      state.activeSources.push(source);
-
-      $("reactorWrap").classList.add("speaking");
-      setStatus("HABLANDO", "speaking", "J.A.R.V.I.S. respondiendo...", "PUEDES INTERRUMPIR HABLANDO");
-
-      source.onended = () => {
-        state.activeSources = state.activeSources.filter((s) => s !== source);
-        if (state.activeSources.length === 0 && state.connected) {
-          $("reactorWrap").classList.remove("speaking");
-          setStatus(
-            state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA",
-            "online",
-            "Escuchando... háblame cuando quieras.",
-            state.camActive ? "CÁMARA Y MICRÓFONO ACTIVOS" : "MICRÓFONO ACTIVO"
-          );
-        }
-      };
-    }
-
-    /* ===================== MICRÓFONO EN TIEMPO REAL ===================== */
-    async function startMic() {
-      if (state.micActive) return;
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
-      });
-
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const inputCtx = new AudioCtx();
-      const source = inputCtx.createMediaStreamSource(stream);
-      const processor = inputCtx.createScriptProcessor(4096, 1, 1);
-
-      processor.onaudioprocess = (e) => {
-        if (!state.connected || !state.setupReady || !state.micActive) return;
-        const inputData = e.inputBuffer.getChannelData(0);
-
-        // Animar el núcleo según volumen de voz
-        let sum = 0;
-        for (let i = 0; i < inputData.length; i += 8) sum += inputData[i] * inputData[i];
-        const rms = Math.sqrt(sum / (inputData.length / 8));
-        const scale = 1 + Math.min(0.28, rms * 2.2);
-        $("coreOrb").style.transform = `scale(${scale.toFixed(3)})`;
-        $("ringInner").style.transform = `scale(${(1 + Math.min(0.18, rms * 1.4)).toFixed(3)})`;
-
-        // Downsample a 16kHz PCM16 y enviar por WebSocket
-        const downsampled = downsampleBuffer(inputData, inputCtx.sampleRate, 16000);
-        const pcmBytes = floatTo16BitPCM(downsampled);
-        const base64 = uint8ToBase64(pcmBytes);
-
-        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-          state.ws.send(JSON.stringify({
-            realtimeInput: {
-              audio: {
-                mimeType: "audio/pcm;rate=16000",
-                data: base64
-              }
-            }
-          }));
-        }
-      };
-
-      source.connect(processor);
-      processor.connect(inputCtx.destination);
-
-      state.micStream = stream;
-      state.inputCtx = inputCtx;
-      state.processor = processor;
-      state.micActive = true;
-      $("micBtn").classList.add("active");
-      $("micBtnLabel").textContent = "MIC ACTIVO";
-    }
-
-    function stopMic() {
-      state.micActive = false;
-      if (state.processor) { try { state.processor.disconnect(); } catch (_) {} state.processor = null; }
-      if (state.inputCtx) { try { state.inputCtx.close(); } catch (_) {} state.inputCtx = null; }
-      if (state.micStream) {
-        state.micStream.getTracks().forEach((t) => t.stop());
-        state.micStream = null;
-      }
-      $("coreOrb").style.transform = "scale(1)";
-      $("ringInner").style.transform = "scale(1)";
-      $("micBtn").classList.remove("active");
-      $("micBtnLabel").textContent = "MICRÓFONO";
-    }
 
     /* ===================== CÁMARA EN TIEMPO REAL ===================== */
     async function startCamera() {
       stopCamera();
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: state.facingMode,
-          width: { ideal: 640 },
-          height: { ideal: 480 }
-        },
+        video: { facingMode: state.facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false
       });
-
       const video = $("cameraVideo");
       video.srcObject = stream;
       video.classList.add("active");
@@ -928,44 +745,11 @@
       $("camBtn").classList.add("active");
       $("camBtnLabel").textContent = "CAM ACTIVA";
       $("flipCamBtn").style.display = "inline-flex";
-
-      // Enviar 1 fotograma JPEG cada 1.2 segundos al modelo Live
-      const canvas = $("frameCanvas");
-      const ctx = canvas.getContext("2d");
-
-      state.frameTimer = setInterval(() => {
-        if (!state.connected || !state.setupReady || !state.camActive) return;
-        if (!video.videoWidth || !video.videoHeight) return;
-
-        const targetW = 512;
-        const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
-        canvas.width = targetW;
-        canvas.height = targetH;
-        ctx.drawImage(video, 0, 0, targetW, targetH);
-
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
-        const base64 = dataUrl.split(",")[1];
-
-        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-          state.ws.send(JSON.stringify({
-            realtimeInput: {
-              video: {
-                mimeType: "image/jpeg",
-                data: base64
-              }
-            }
-          }));
-        }
-      }, 1200);
-
-      if (state.connected) {
-        setStatus("EN LÍNEA • VISIÓN", "online", "Cámara activa. J.A.R.V.I.S. puede verte.", "PREGÚNTAME QUÉ ESTOY VIENDO");
-      }
+      setUIState("", "VISIÓN ACTIVA", "Cámara encendida. Pregúntame qué estoy viendo.", "CÁMARA EN VIVO");
     }
 
     function stopCamera() {
       state.camActive = false;
-      if (state.frameTimer) { clearInterval(state.frameTimer); state.frameTimer = null; }
       if (state.camStream) {
         state.camStream.getTracks().forEach((t) => t.stop());
         state.camStream = null;
@@ -978,173 +762,28 @@
       $("flipCamBtn").style.display = "none";
     }
 
-    /* ===================== CONEXIÓN WEBSOCKET GEMINI LIVE ===================== */
-    async function connectJarvis() {
-      const cfg = getSettings();
-      if (!cfg.apiKey) {
-        openSettings();
-        setStatus("FALTA API KEY", "error", "Ingresa tu API Key de Google AI Studio para continuar.", "ES GRATIS EN AISTUDIO.GOOGLE.COM");
-        return;
-      }
-
-      ensurePlaybackContext();
-      setStatus("CONECTANDO...", "", "Estableciendo enlace neuronal con J.A.R.V.I.S...", cfg.model);
-
-      const wsUrl =
-        `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-
-      try {
-        const ws = new WebSocket(wsUrl);
-        state.ws = ws;
-
-        ws.onopen = () => {
-          const setupPayload = {
-            setup: {
-              model: cfg.model,
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName: cfg.voice
-                    }
-                  }
-                }
-              },
-              systemInstruction: {
-                parts: [{ text: cfg.prompt }]
-              },
-              tools: [
-                { googleSearch: {} }
-              ]
-            }
-          };
-          ws.send(JSON.stringify(setupPayload));
-        };
-
-        ws.onmessage = async (event) => {
-          let rawText = "";
-          if (event.data instanceof Blob) {
-            rawText = await event.data.text();
-          } else {
-            rawText = event.data;
-          }
-
-          let data;
-          try { data = JSON.parse(rawText); } catch (_) { return; }
-
-          // 1. Sesión lista
-          if (data.setupComplete) {
-            state.connected = true;
-            state.setupReady = true;
-            $("reactorWrap").classList.remove("offline");
-            $("coreOrb").textContent = "ACTIVO";
-            $("connectBtn").classList.remove("primary");
-            $("connectBtn").classList.add("danger");
-            $("connectBtnLabel").textContent = "DESCONECTAR";
-            $("micBtn").disabled = false;
-            $("camBtn").disabled = false;
-
-            try {
-              await startMic();
-              setStatus("EN LÍNEA", "online", "J.A.R.V.I.S. en línea. Háblame o activa la cámara.", "MICRÓFONO ACTIVO");
-            } catch (err) {
-              setStatus("EN LÍNEA", "online", "Conectado (permiso de micrófono denegado). Puedes escribir abajo.", "REVISA PERMISOS DEL NAVEGADOR");
-            }
-            return;
-          }
-
-          // 2. Contenido del modelo (audio o interrupción)
-          if (data.serverContent) {
-            if (data.serverContent.interrupted) {
-              stopJarvisAudio();
-            }
-            const turn = data.serverContent.modelTurn;
-            if (turn && Array.isArray(turn.parts)) {
-              for (const part of turn.parts) {
-                if (part.inlineData && part.inlineData.data && part.inlineData.mimeType && part.inlineData.mimeType.startsWith("audio/")) {
-                  playPcm24kChunk(part.inlineData.data);
-                }
-              }
-            }
-          }
-        };
-
-        ws.onerror = () => {
-          setStatus("ERROR DE CONEXIÓN", "error", "No se pudo conectar. Verifica tu API Key y conexión.", "TOCA EL ENGRANAJE PARA REVISAR");
-        };
-
-        ws.onclose = (ev) => {
-          disconnectJarvis(ev.reason ? `Sesión cerrada: ${ev.reason}` : undefined);
-        };
-      } catch (err) {
-        setStatus("ERROR", "error", "Error al iniciar la conexión.", err.message);
-      }
+    function captureCameraFrame() {
+      if (!state.camActive) return null;
+      const video = $("cameraVideo");
+      if (!video.videoWidth || !video.videoHeight) return null;
+      const canvas = $("frameCanvas");
+      const targetW = 512;
+      const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
+      canvas.width = targetW;
+      canvas.height = targetH;
+      canvas.getContext("2d").drawImage(video, 0, 0, targetW, targetH);
+      return canvas.toDataURL("image/jpeg", 0.72);
     }
-
-    function disconnectJarvis(customMsg) {
-      state.connected = false;
-      state.setupReady = false;
-      stopMic();
-      stopCamera();
-      stopJarvisAudio();
-      if (state.ws) {
-        try { state.ws.close(); } catch (_) {}
-        state.ws = null;
-      }
-
-      $("reactorWrap").classList.add("offline");
-      $("reactorWrap").classList.remove("speaking");
-      $("coreOrb").textContent = "INICIAR";
-      $("connectBtn").classList.remove("danger");
-      $("connectBtn").classList.add("primary");
-      $("connectBtnLabel").textContent = "CONECTAR";
-      $("micBtn").disabled = true;
-      $("camBtn").disabled = true;
-
-      setStatus(
-        "EN ESPERA",
-        "",
-        customMsg || 'Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.',
-        "VOZ + VISIÓN + BÚSQUEDA EN INTERNET EN VIVO"
-      );
-    }
-
-    /* ===================== EVENTOS DE BOTONES ===================== */
-    $("connectBtn").addEventListener("click", () => {
-      if (state.connected || state.ws) disconnectJarvis();
-      else connectJarvis();
-    });
-
-    $("reactorWrap").addEventListener("click", () => {
-      if (!state.connected && !state.ws) connectJarvis();
-    });
-
-    $("micBtn").addEventListener("click", async () => {
-      if (!state.connected) return;
-      if (state.micActive) {
-        stopMic();
-        setStatus(state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA", "online", "Micrófono silenciado.", "TOCA MICRÓFONO PARA HABLAR");
-      } else {
-        try {
-          await startMic();
-          setStatus(state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA", "online", "Micrófono activo. Te escucho.", "VOZ EN TIEMPO REAL");
-        } catch (_) {
-          setStatus("SIN MICRÓFONO", "error", "Permite el acceso al micrófono en tu navegador.", "VERIFICA PERMISOS");
-        }
-      }
-    });
 
     $("camBtn").addEventListener("click", async () => {
-      if (!state.connected) return;
       if (state.camActive) {
         stopCamera();
-        setStatus("EN LÍNEA", "online", "Cámara desactivada.", "SOLO VOZ ACTIVA");
+        setUIState("", "LISTO", "Cámara desactivada.", "MODO VOZ");
       } else {
         try {
           await startCamera();
         } catch (_) {
-          setStatus("SIN CÁMARA", "error", "Permite el acceso a la cámara en tu navegador.", "VERIFICA PERMISOS");
+          setUIState("error", "SIN CÁMARA", "Permite el acceso a la cámara en tu navegador.", "REVISA PERMISOS");
         }
       }
     });
@@ -1152,24 +791,219 @@
     $("flipCamBtn").addEventListener("click", async () => {
       if (!state.camActive) return;
       state.facingMode = state.facingMode === "user" ? "environment" : "user";
+      try { await startCamera(); } catch (_) {}
+    });
+
+    /* ===================== VOZ DE SALIDA (TTS) ===================== */
+    function stopSpeaking() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      state.speaking = false;
+    }
+
+    function speakText(text) {
+      if (!window.speechSynthesis) return;
+      stopSpeaking();
+
+      const cleanText = text.replace(/[*#_`~]/g, "").trim();
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = "es-MX";
+      utter.rate = 1.04;
+      utter.pitch = 0.96;
+
+      const cfg = getSettings();
+      const voices = window.speechSynthesis.getVoices();
+      const chosen = voices.find((v) => v.name === cfg.voiceName) ||
+                     voices.find((v) => v.lang.toLowerCase().startsWith("es"));
+      if (chosen) utter.voice = chosen;
+
+      utter.onstart = () => {
+        state.speaking = true;
+        setUIState("speaking", "HABLANDO", cleanText, "TOCA EL NÚCLEO PARA DETENER");
+      };
+
+      utter.onend = () => {
+        state.speaking = false;
+        setUIState("", "LISTO", cleanText, state.continuousMode ? "MODO CONTINUO ACTIVO" : "TOCA HABLAR PARA CONTINUAR");
+        if (state.continuousMode && !state.thinking) {
+          setTimeout(() => startListening(), 350);
+        }
+      };
+
+      utter.onerror = () => {
+        state.speaking = false;
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* ===================== RECONOCIMIENTO DE VOZ (MICRÓFONO) ===================== */
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function startListening() {
+      if (!SpeechRecognition) {
+        setUIState("error", "SIN VOZ", "Tu navegador no soporta dictado por voz. Usa Google Chrome o escribe abajo.", "");
+        return;
+      }
+      if (state.listening || state.thinking) return;
+
+      stopSpeaking();
+      const rec = new SpeechRecognition();
+      rec.lang = "es-MX";
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      let finalTranscript = "";
+
+      rec.onstart = () => {
+        state.listening = true;
+        $("talkBtn").classList.add("danger");
+        $("talkBtn").classList.remove("primary");
+        $("talkBtnLabel").textContent = "ESCUCHANDO";
+        setUIState("listening", "ESCUCHANDO...", "Te escucho...", state.camActive ? "CÁMARA + MICRÓFONO" : "HABLA AHORA");
+      };
+
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalTranscript += transcript;
+          else interim += transcript;
+        }
+        $("hudMessage").textContent = `Tú: "${(finalTranscript || interim).trim()}"`;
+      };
+
+      rec.onerror = (ev) => {
+        state.listening = false;
+        resetTalkBtn();
+        if (ev.error !== "no-speech" && ev.error !== "aborted") {
+          setUIState("error", "ERROR DE MIC", "No pude acceder al micrófono. Revisa permisos en Chrome.", ev.error);
+        } else {
+          setUIState("", "LISTO", 'Toca "HABLAR" para volver a intentarlo.', "SIN VOZ DETECTADA");
+        }
+      };
+
+      rec.onend = () => {
+        state.listening = false;
+        resetTalkBtn();
+        const text = finalTranscript.trim();
+        if (text) {
+          askJarvis(text);
+        } else if (!state.thinking && !state.speaking) {
+          setUIState("", "LISTO", 'Toca el núcleo o "HABLAR" para conversar.', "EN ESPERA");
+        }
+      };
+
+      state.recognition = rec;
+      rec.start();
+    }
+
+    function stopListening() {
+      if (state.recognition) {
+        try { state.recognition.stop(); } catch (_) {}
+      }
+      state.listening = false;
+      resetTalkBtn();
+    }
+
+    function resetTalkBtn() {
+      $("talkBtn").classList.remove("danger");
+      $("talkBtn").classList.add("primary");
+      $("talkBtnLabel").textContent = "HABLAR";
+    }
+
+    /* ===================== CONEXIÓN CON PUTER.JS (IA) ===================== */
+    function extractReplyText(response) {
+      if (typeof response === "string") return response;
+      if (response && response.message && response.message.content) {
+        if (typeof response.message.content === "string") return response.message.content;
+        if (Array.isArray(response.message.content)) {
+          return response.message.content.map((c) => c.text || "").join(" ");
+        }
+      }
+      if (response && response.text) return response.text;
+      return String(response || "No recibí respuesta.");
+    }
+
+    async function askJarvis(userText) {
+      if (state.thinking) return;
+      if (typeof puter === "undefined" || !puter.ai) {
+        setUIState("error", "SIN PUTER.JS", "No se pudo cargar Puter.js. Revisa tu conexión a internet.", "");
+        return;
+      }
+
+      stopSpeaking();
+      state.thinking = true;
+      const cfg = getSettings();
+      const frame = captureCameraFrame();
+
+      setUIState(
+        "thinking",
+        frame ? "ANALIZANDO IMAGEN..." : "PENSANDO...",
+        `Tú: "${userText}"`,
+        frame ? "VISIÓN + " + cfg.model.toUpperCase() : cfg.model.toUpperCase()
+      );
+
       try {
-        await startCamera();
-      } catch (_) {}
+        let response;
+        if (frame) {
+          // Con cámara activa: enviamos instrucciones + pregunta + fotograma
+          const visionPrompt = `${cfg.prompt}
+
+El usuario pregunta mirando la cámara: ${userText}`;
+          const visionModel = cfg.model.includes("perplexity") ? "gpt-4o-mini" : cfg.model;
+          response = await puter.ai.chat(visionPrompt, frame, { model: visionModel });
+        } else {
+          // Conversación con memoria reciente
+          state.history.push({ role: "user", content: userText });
+          if (state.history.length > 10) state.history = state.history.slice(-10);
+
+          const messages = [
+            { role: "system", content: cfg.prompt },
+            ...state.history
+          ];
+          response = await puter.ai.chat(messages, { model: cfg.model });
+        }
+
+        const reply = extractReplyText(response).trim();
+        state.history.push({ role: "assistant", content: reply });
+        if (state.history.length > 10) state.history = state.history.slice(-10);
+
+        state.thinking = false;
+        $("hudMessage").textContent = reply;
+        speakText(reply);
+      } catch (err) {
+        state.thinking = false;
+        const msg = (err && err.message) ? err.message : "Error al conectar con Puter AI.";
+        setUIState("error", "ERROR", "No se pudo obtener respuesta: " + msg, "INTENTA DE NUEVO O CAMBIA EL MODELO");
+      }
+    }
+
+    /* ===================== EVENTOS DE BOTONES ===================== */
+    $("talkBtn").addEventListener("click", () => {
+      if (state.speaking) { stopSpeaking(); return; }
+      if (state.listening) stopListening();
+      else startListening();
+    });
+
+    $("reactorWrap").addEventListener("click", () => {
+      if (state.speaking) { stopSpeaking(); setUIState("", "LISTO", "Voz detenida.", "TOCA PARA HABLAR"); return; }
+      if (state.listening) stopListening();
+      else startListening();
+    });
+
+    $("autoListenBtn").addEventListener("click", () => {
+      state.continuousMode = !state.continuousMode;
+      $("autoListenBtn").classList.toggle("active", state.continuousMode);
+      $("autoListenLabel").textContent = state.continuousMode ? "CONTINUO ON" : "CONTINUO";
+      setUIState("", "LISTO", state.continuousMode ? "Modo manos libres activado." : "Modo manos libres desactivado.", "");
     });
 
     $("textForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const text = $("textInput").value.trim();
       if (!text) return;
-      if (!state.connected || !state.setupReady || !state.ws) {
-        setStatus("DESCONECTADO", "error", "Primero presiona CONECTAR para hablar con J.A.R.V.I.S.", "");
-        return;
-      }
-      state.ws.send(JSON.stringify({
-        realtimeInput: { text: text }
-      }));
-      $("hudMessage").textContent = `Tú: "${text}"`;
       $("textInput").value = "";
+      askJarvis(text);
     });
   </script>
 </body>
