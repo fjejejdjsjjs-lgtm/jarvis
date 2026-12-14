@@ -562,7 +562,7 @@
 
       <div class="telemetry-readout">
         <p class="hud-message" id="hudMessage">Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.</p>
-        <p class="hud-sub" id="hudSub">VOZ BIDIRECCIONAL + VISIÓN EN VIVO</p>
+        <p class="hud-sub" id="hudSub">VOZ + VISIÓN + BÚSQUEDA EN INTERNET EN VIVO</p>
       </div>
     </section>
 
@@ -655,13 +655,14 @@
       "Eres J.A.R.V.I.S., el asistente de inteligencia artificial futurista inspirado en Iron Man. " +
       "Hablas siempre en español con tono sereno, brillante, leal y un toque sutil de ingenio británico. " +
       "Respondes de forma natural y concisa para una conversación fluida por voz. " +
+      "Tienes acceso a Búsqueda de Google en tiempo real: úsala siempre que te pregunten por noticias, clima, precios, resultados deportivos, fechas recientes o cualquier dato actualizado de internet. " +
       "Cuando la cámara esté activa, puedes ver al usuario y su entorno en tiempo real; describe o ayuda con lo que ves cuando te lo pidan.";
 
     const STORAGE_KEYS = {
       apiKey: "jarvis_api_key",
       model: "jarvis_model",
       voice: "jarvis_voice",
-      prompt: "jarvis_prompt"
+      prompt: "jarvis_prompt_v2"
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1012,7 +1013,10 @@
               },
               systemInstruction: {
                 parts: [{ text: cfg.prompt }]
-              }
+              },
+              tools: [
+                { googleSearch: {} }
+              ]
             }
           };
           ws.send(JSON.stringify(setupPayload));
@@ -1102,7 +1106,7 @@
         "EN ESPERA",
         "",
         customMsg || 'Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.',
-        "VOZ BIDIRECCIONAL + VISIÓN EN VIVO"
+        "VOZ + VISIÓN + BÚSQUEDA EN INTERNET EN VIVO"
       );
     }
 
