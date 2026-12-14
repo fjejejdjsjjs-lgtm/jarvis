@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>J.A.R.V.I.S. — IA Interactiva en Tiempo Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #030912;
+      --bg-panel: rgba(7, 22, 38, 0.78);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.25);
+      --cyan-glow: rgba(0, 229, 255, 0.55);
+      --blue: #2563eb;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --text: #e2f6ff;
+      --text-dim: #7fb4cc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fondo futurista con cuadrícula sutil */
+    body {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(0, 229, 255, 0.12) 0%, rgba(3, 9, 18, 0.96) 62%),
+        linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+        var(--bg-deep);
+      background-size: 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+    }
+
+    /* Video de cámara en segundo plano cuando está activa */
+    #cameraVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      z-index: 0;
+      filter: contrast(1.05) saturate(0.95);
+    }
+
+    #cameraVideo.active {
+      opacity: 0.48;
+    }
+
+    #cameraVideo.mirrored {
+      transform: scaleX(-1);
+    }
+
+    /* Capa de viñeta y escáner HUD */
+    .hud-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(2, 8, 16, 0.85) 100%);
+    }
+
+    .hud-corner {
+      position: fixed;
+      width: 26px;
+      height: 26px;
+      border-color: rgba(0, 229, 255, 0.55);
+      border-style: solid;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+    .tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+    .bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+    .br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+    /* Contenedor principal */
+    .app-shell {
+      position: relative;
+      z-index: 5;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 18px 20px;
+    }
+
+    /* ===================== BARRA SUPERIOR ===================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--cyan-soft);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-shadow: 0 0 12px var(--cyan-glow);
+    }
+
+    .brand-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #475569;
+      box-shadow: 0 0 8px rgba(71, 85, 105, 0.7);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .status-dot.online {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .status-dot.speaking {
+      background: #38bdf8;
+      box-shadow: 0 0 14px #38bdf8;
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--cyan-soft);
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--cyan);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(0, 229, 255, 0.18);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+    }
+
+    /* ===================== REACTOR CENTRAL ===================== */
+    .core-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 12px 0;
+    }
+
+    .reactor-wrap {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      pointer-events: none;
+    }
+
+    .ring-outer {
+      width: 226px;
+      height: 226px;
+      border-top-color: var(--cyan);
+      border-bottom-color: rgba(0, 229, 255, 0.35);
+      animation: spinSlow 14s linear infinite;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.14);
+    }
+
+    .ring-mid {
+      width: 184px;
+      height: 184px;
+      border-left-color: rgba(56, 189, 248, 0.85);
+      border-right-color: rgba(0, 229, 255, 0.25);
+      border-style: dashed;
+      animation: spinReverse 9s linear infinite;
+    }
+
+    .ring-inner {
+      width: 142px;
+      height: 142px;
+      border: 2px solid rgba(0, 229, 255, 0.5);
+      box-shadow: inset 0 0 26px rgba(0, 229, 255, 0.28), 0 0 24px rgba(0, 229, 255, 0.28);
+      transition: transform 0.08s ease-out;
+    }
+
+    .core-orb {
+      width: 102px;
+      height: 102px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #b8f7ff 0%, #00e5ff 42%, #0284c7 82%, #07192d 100%);
+      box-shadow: 0 0 32px rgba(0, 229, 255, 0.65), inset 0 0 18px #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #021322;
+      transition: transform 0.08s ease-out, box-shadow 0.2s ease, background 0.3s ease;
+    }
+
+    .reactor-wrap.offline .core-orb {
+      background: radial-gradient(circle at 35% 35%, #64748b 0%, #1e293b 65%, #0f172a 100%);
+      color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.22);
+    }
+
+    .reactor-wrap.speaking .core-orb {
+      background: radial-gradient(circle at 35% 35%, #e0f9ff 0%, #38bdf8 45%, #00e5ff 85%, #0284c7 100%);
+      box-shadow: 0 0 46px rgba(0, 229, 255, 0.95), inset 0 0 24px #ffffff;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .telemetry-readout {
+      margin-top: 20px;
+      text-align: center;
+      max-width: 92%;
+    }
+
+    .hud-message {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.04em;
+      min-height: 26px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .hud-sub {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ===================== CONTROLES INFERIORES ===================== */
+    .bottom-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .hud-btn {
+      border: 1px solid var(--cyan-soft);
+      background: var(--bg-panel);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.22);
+    }
+
+    .hud-btn.active {
+      background: rgba(0, 229, 255, 0.2);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+
+    .hud-btn.primary {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.24), rgba(37, 99, 235, 0.32));
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .hud-btn.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+
+    /* Barra de texto opcional */
+    .text-bar {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--cyan-soft);
+      border-radius: 14px;
+      padding: 6px 8px;
+      backdrop-filter: blur(10px);
+    }
+
+    .text-bar input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      padding: 6px 6px;
+    }
+
+    .text-bar input::placeholder {
+      color: rgba(127, 180, 204, 0.65);
+    }
+
+    .send-btn {
+      border: 1px solid var(--cyan);
+      background: rgba(0, 229, 255, 0.16);
+      color: var(--cyan);
+      border-radius: 10px;
+      padding: 0 14px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send-btn:hover {
+      background: rgba(0, 229, 255, 0.3);
+      color: #ffffff;
+    }
+
+    /* ===================== MODAL DE CONFIGURACIÓN ===================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 8, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #071525;
+      border: 1px solid var(--cyan);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.25);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95rem;
+      color: var(--cyan);
+      letter-spacing: 0.12em;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.6rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 5px;
+      letter-spacing: 0.05em;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: #030b15;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.98rem;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--cyan);
+    }
+
+    .field small {
+      display: block;
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .field small a {
+      color: var(--cyan);
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #00c4e0, #1d4ed8);
+      color: #ffffff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <video id="cameraVideo" autoplay playsinline muted></video>
+  <canvas id="frameCanvas" style="display:none;"></canvas>
+  <div class="hud-overlay"></div>
+  <div class="hud-corner tl"></div>
+  <div class="hud-corner tr"></div>
+  <div class="hud-corner bl"></div>
+  <div class="hud-corner br"></div>
+
+  <main class="app-shell">
+    <!-- BARRA SUPERIOR -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-title">J.A.R.V.I.S.</span>
+        <span class="brand-status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">EN ESPERA</span>
+        </span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="flipCamBtn" title="Cambiar cámara frontal / trasera" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+            <path d="M9 13a3 3 0 0 1 5.12-2.12L15 12"/>
+            <path d="M15 14a3 3 0 0 1-5.12 2.12L9 15"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Configuración y API Key">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- REACTOR CENTRAL -->
+    <section class="core-stage">
+      <div class="reactor-wrap offline" id="reactorWrap">
+        <div class="ring ring-outer"></div>
+        <div class="ring ring-mid"></div>
+        <div class="ring ring-inner" id="ringInner"></div>
+        <div class="core-orb" id="coreOrb">INICIAR</div>
+      </div>
+
+      <div class="telemetry-readout">
+        <p class="hud-message" id="hudMessage">Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.</p>
+        <p class="hud-sub" id="hudSub">VOZ BIDIRECCIONAL + VISIÓN EN VIVO</p>
+      </div>
+    </section>
+
+    <!-- CONTROLES INFERIORES -->
+    <footer class="bottom-dock">
+      <div class="controls-row">
+        <button class="hud-btn" id="micBtn" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+          <span id="micBtnLabel">MICRÓFONO</span>
+        </button>
+
+        <button class="hud-btn primary" id="connectBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            <line x1="12" y1="2" x2="12" y2="12"/>
+          </svg>
+          <span id="connectBtnLabel">CONECTAR</span>
+        </button>
+
+        <button class="hud-btn" id="camBtn" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <span id="camBtnLabel">CÁMARA</span>
+        </button>
+      </div>
+
+      <form class="text-bar" id="textForm">
+        <input type="text" id="textInput" placeholder="Escribe un comando o habla directamente..." autocomplete="off" />
+        <button type="submit" class="send-btn">ENVIAR</button>
+      </form>
+    </footer>
+  </main>
+
+  <!-- MODAL DE CONFIGURACIÓN -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>CONFIGURACIÓN DE J.A.R.V.I.S.</h2>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">Google AI Studio API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+        <small>
+          Se guarda únicamente en tu navegador (nunca se sube a GitHub). Consíguela gratis en
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>.
+        </small>
+      </div>
+
+      <div class="field">
+        <label for="modelSelect">Modelo en tiempo real</label>
+        <select id="modelSelect">
+          <option value="models/gemini-4-live">Gemini 4 Live (Recomendado)</option>
+          <option value="models/gemini-3.8-live">Gemini 3.8 Live</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="voiceSelect">Voz de J.A.R.V.I.S.</label>
+        <select id="voiceSelect">
+          <option value="Fenrir">Fenrir (Profunda / Estilo Jarvis)</option>
+          <option value="Charon">Charon (Seria y elegante)</option>
+          <option value="Puck">Puck (Dinámica)</option>
+          <option value="Kore">Kore (Femenina clara)</option>
+          <option value="Aoede">Aoede (Femenina cálida)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="promptInput">Personalidad (Instrucciones)</label>
+        <textarea id="promptInput" rows="4"></textarea>
+      </div>
+
+      <button class="save-btn" id="saveSettingsBtn">GUARDAR CONFIGURACIÓN</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       CONFIGURACIÓN Y ESTADO
+       ===================================================================== */
+    const DEFAULT_PROMPT =
+      "Eres J.A.R.V.I.S., el asistente de inteligencia artificial futurista inspirado en Iron Man. " +
+      "Hablas siempre en español con tono sereno, brillante, leal y un toque sutil de ingenio británico. " +
+      "Respondes de forma natural y concisa para una conversación fluida por voz. " +
+      "Cuando la cámara esté activa, puedes ver al usuario y su entorno en tiempo real; describe o ayuda con lo que ves cuando te lo pidan.";
+
+    const STORAGE_KEYS = {
+      apiKey: "jarvis_api_key",
+      model: "jarvis_model",
+      voice: "jarvis_voice",
+      prompt: "jarvis_prompt"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      ws: null,
+      connected: false,
+      setupReady: false,
+      micActive: false,
+      camActive: false,
+      facingMode: "user",
+      micStream: null,
+      camStream: null,
+      inputCtx: null,
+      processor: null,
+      playbackCtx: null,
+      nextPlayTime: 0,
+      activeSources: [],
+      frameTimer: null
+    };
+
+    /* ===================== CARGAR CONFIGURACIÓN ===================== */
+    function loadSettings() {
+      $("apiKeyInput").value = localStorage.getItem(STORAGE_KEYS.apiKey) || "";
+      $("modelSelect").value = localStorage.getItem(STORAGE_KEYS.model) || "models/gemini-4-live";
+      $("voiceSelect").value = localStorage.getItem(STORAGE_KEYS.voice) || "Fenrir";
+      $("promptInput").value = localStorage.getItem(STORAGE_KEYS.prompt) || DEFAULT_PROMPT;
+    }
+    loadSettings();
+
+    function getSettings() {
+      return {
+        apiKey: ($("apiKeyInput").value || "").trim(),
+        model: $("modelSelect").value || "models/gemini-4-live",
+        voice: $("voiceSelect").value || "Fenrir",
+        prompt: ($("promptInput").value || DEFAULT_PROMPT).trim()
+      };
+    }
+
+    function setStatus(label, dotClass, msg, sub) {
+      $("statusText").textContent = label;
+      $("statusDot").className = "status-dot " + (dotClass || "");
+      if (msg !== undefined) $("hudMessage").textContent = msg;
+      if (sub !== undefined) $("hudSub").textContent = sub;
+    }
+
+    function openSettings() { $("settingsModal").classList.add("open"); }
+    function closeSettings() { $("settingsModal").classList.remove("open"); }
+
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("closeSettingsBtn").addEventListener("click", closeSettings);
+    $("saveSettingsBtn").addEventListener("click", () => {
+      const cfg = getSettings();
+      localStorage.setItem(STORAGE_KEYS.apiKey, cfg.apiKey);
+      localStorage.setItem(STORAGE_KEYS.model, cfg.model);
+      localStorage.setItem(STORAGE_KEYS.voice, cfg.voice);
+      localStorage.setItem(STORAGE_KEYS.prompt, cfg.prompt);
+      closeSettings();
+      setStatus("CONFIGURADO", "", "Configuración guardada. Listo para conectar.", "TOCA CONECTAR PARA INICIAR");
+    });
+
+    /* ===================== UTILIDADES AUDIO PCM / BASE64 ===================== */
+    function downsampleBuffer(buffer, inputRate, outputRate) {
+      if (outputRate === inputRate) return buffer;
+      const ratio = inputRate / outputRate;
+      const newLength = Math.round(buffer.length / ratio);
+      const result = new Float32Array(newLength);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < result.length) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0;
+        let count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+          accum += buffer[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
+
+    function floatTo16BitPCM(float32Array) {
+      const buffer = new ArrayBuffer(float32Array.length * 2);
+      const view = new DataView(buffer);
+      for (let i = 0; i < float32Array.length; i++) {
+        let s = Math.max(-1, Math.min(1, float32Array[i]));
+        view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return new Uint8Array(buffer);
+    }
+
+    function uint8ToBase64(bytes) {
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToInt16(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Int16Array(bytes.buffer);
+    }
+
+    /* ===================== REPRODUCCIÓN DE VOZ DE JARVIS (24kHz PCM) ===================== */
+    function ensurePlaybackContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!state.playbackCtx) {
+        state.playbackCtx = new AudioCtx({ sampleRate: 24000 });
+      }
+      if (state.playbackCtx.state === "suspended") {
+        state.playbackCtx.resume();
+      }
+    }
+
+    function stopJarvisAudio() {
+      state.activeSources.forEach((src) => {
+        try { src.stop(); } catch (_) {}
+      });
+      state.activeSources = [];
+      state.nextPlayTime = 0;
+      $("reactorWrap").classList.remove("speaking");
+    }
+
+    function playPcm24kChunk(base64Audio) {
+      ensurePlaybackContext();
+      const int16 = base64ToInt16(base64Audio);
+      const float32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) {
+        float32[i] = int16[i] / 32768;
+      }
+
+      const audioBuffer = state.playbackCtx.createBuffer(1, float32.length, 24000);
+      audioBuffer.getChannelData(0).set(float32);
+
+      const source = state.playbackCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(state.playbackCtx.destination);
+
+      const now = state.playbackCtx.currentTime;
+      if (state.nextPlayTime < now) {
+        state.nextPlayTime = now + 0.03;
+      }
+
+      source.start(state.nextPlayTime);
+      state.nextPlayTime += audioBuffer.duration;
+      state.activeSources.push(source);
+
+      $("reactorWrap").classList.add("speaking");
+      setStatus("HABLANDO", "speaking", "J.A.R.V.I.S. respondiendo...", "PUEDES INTERRUMPIR HABLANDO");
+
+      source.onended = () => {
+        state.activeSources = state.activeSources.filter((s) => s !== source);
+        if (state.activeSources.length === 0 && state.connected) {
+          $("reactorWrap").classList.remove("speaking");
+          setStatus(
+            state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA",
+            "online",
+            "Escuchando... háblame cuando quieras.",
+            state.camActive ? "CÁMARA Y MICRÓFONO ACTIVOS" : "MICRÓFONO ACTIVO"
+          );
+        }
+      };
+    }
+
+    /* ===================== MICRÓFONO EN TIEMPO REAL ===================== */
+    async function startMic() {
+      if (state.micActive) return;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const inputCtx = new AudioCtx();
+      const source = inputCtx.createMediaStreamSource(stream);
+      const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+
+      processor.onaudioprocess = (e) => {
+        if (!state.connected || !state.setupReady || !state.micActive) return;
+        const inputData = e.inputBuffer.getChannelData(0);
+
+        // Animar el núcleo según volumen de voz
+        let sum = 0;
+        for (let i = 0; i < inputData.length; i += 8) sum += inputData[i] * inputData[i];
+        const rms = Math.sqrt(sum / (inputData.length / 8));
+        const scale = 1 + Math.min(0.28, rms * 2.2);
+        $("coreOrb").style.transform = `scale(${scale.toFixed(3)})`;
+        $("ringInner").style.transform = `scale(${(1 + Math.min(0.18, rms * 1.4)).toFixed(3)})`;
+
+        // Downsample a 16kHz PCM16 y enviar por WebSocket
+        const downsampled = downsampleBuffer(inputData, inputCtx.sampleRate, 16000);
+        const pcmBytes = floatTo16BitPCM(downsampled);
+        const base64 = uint8ToBase64(pcmBytes);
+
+        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({
+            realtimeInput: {
+              audio: {
+                mimeType: "audio/pcm;rate=16000",
+                data: base64
+              }
+            }
+          }));
+        }
+      };
+
+      source.connect(processor);
+      processor.connect(inputCtx.destination);
+
+      state.micStream = stream;
+      state.inputCtx = inputCtx;
+      state.processor = processor;
+      state.micActive = true;
+      $("micBtn").classList.add("active");
+      $("micBtnLabel").textContent = "MIC ACTIVO";
+    }
+
+    function stopMic() {
+      state.micActive = false;
+      if (state.processor) { try { state.processor.disconnect(); } catch (_) {} state.processor = null; }
+      if (state.inputCtx) { try { state.inputCtx.close(); } catch (_) {} state.inputCtx = null; }
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((t) => t.stop());
+        state.micStream = null;
+      }
+      $("coreOrb").style.transform = "scale(1)";
+      $("ringInner").style.transform = "scale(1)";
+      $("micBtn").classList.remove("active");
+      $("micBtnLabel").textContent = "MICRÓFONO";
+    }
+
+    /* ===================== CÁMARA EN TIEMPO REAL ===================== */
+    async function startCamera() {
+      stopCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: state.facingMode,
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        },
+        audio: false
+      });
+
+      const video = $("cameraVideo");
+      video.srcObject = stream;
+      video.classList.add("active");
+      video.classList.toggle("mirrored", state.facingMode === "user");
+
+      state.camStream = stream;
+      state.camActive = true;
+      $("camBtn").classList.add("active");
+      $("camBtnLabel").textContent = "CAM ACTIVA";
+      $("flipCamBtn").style.display = "inline-flex";
+
+      // Enviar 1 fotograma JPEG cada 1.2 segundos al modelo Live
+      const canvas = $("frameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      state.frameTimer = setInterval(() => {
+        if (!state.connected || !state.setupReady || !state.camActive) return;
+        if (!video.videoWidth || !video.videoHeight) return;
+
+        const targetW = 512;
+        const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
+        canvas.width = targetW;
+        canvas.height = targetH;
+        ctx.drawImage(video, 0, 0, targetW, targetH);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
+        const base64 = dataUrl.split(",")[1];
+
+        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({
+            realtimeInput: {
+              video: {
+                mimeType: "image/jpeg",
+                data: base64
+              }
+            }
+          }));
+        }
+      }, 1200);
+
+      if (state.connected) {
+        setStatus("EN LÍNEA • VISIÓN", "online", "Cámara activa. J.A.R.V.I.S. puede verte.", "PREGÚNTAME QUÉ ESTOY VIENDO");
+      }
+    }
+
+    function stopCamera() {
+      state.camActive = false;
+      if (state.frameTimer) { clearInterval(state.frameTimer); state.frameTimer = null; }
+      if (state.camStream) {
+        state.camStream.getTracks().forEach((t) => t.stop());
+        state.camStream = null;
+      }
+      const video = $("cameraVideo");
+      video.srcObject = null;
+      video.classList.remove("active");
+      $("camBtn").classList.remove("active");
+      $("camBtnLabel").textContent = "CÁMARA";
+      $("flipCamBtn").style.display = "none";
+    }
+
+    /* ===================== CONEXIÓN WEBSOCKET GEMINI LIVE ===================== */
+    async function connectJarvis() {
+      const cfg = getSettings();
+      if (!cfg.apiKey) {
+        openSettings();
+        setStatus("FALTA API KEY", "error", "Ingresa tu API Key de Google AI Studio para continuar.", "ES GRATIS EN AISTUDIO.GOOGLE.COM");
+        return;
+      }
+
+      ensurePlaybackContext();
+      setStatus("CONECTANDO...", "", "Estableciendo enlace neuronal con J.A.R.V.I.S...", cfg.model);
+
+      const wsUrl =
+        `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+
+      try {
+        const ws = new WebSocket(wsUrl);
+        state.ws = ws;
+
+        ws.onopen = () => {
+          const setupPayload = {
+            setup: {
+              model: cfg.model,
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: cfg.voice
+                    }
+                  }
+                }
+              },
+              systemInstruction: {
+                parts: [{ text: cfg.prompt }]
+              }
+            }
+          };
+          ws.send(JSON.stringify(setupPayload));
+        };
+
+        ws.onmessage = async (event) => {
+          let rawText = "";
+          if (event.data instanceof Blob) {
+            rawText = await event.data.text();
+          } else {
+            rawText = event.data;
+          }
+
+          let data;
+          try { data = JSON.parse(rawText); } catch (_) { return; }
+
+          // 1. Sesión lista
+          if (data.setupComplete) {
+            state.connected = true;
+            state.setupReady = true;
+            $("reactorWrap").classList.remove("offline");
+            $("coreOrb").textContent = "ACTIVO";
+            $("connectBtn").classList.remove("primary");
+            $("connectBtn").classList.add("danger");
+            $("connectBtnLabel").textContent = "DESCONECTAR";
+            $("micBtn").disabled = false;
+            $("camBtn").disabled = false;
+
+            try {
+              await startMic();
+              setStatus("EN LÍNEA", "online", "J.A.R.V.I.S. en línea. Háblame o activa la cámara.", "MICRÓFONO ACTIVO");
+            } catch (err) {
+              setStatus("EN LÍNEA", "online", "Conectado (permiso de micrófono denegado). Puedes escribir abajo.", "REVISA PERMISOS DEL NAVEGADOR");
+            }
+            return;
+          }
+
+          // 2. Contenido del modelo (audio o interrupción)
+          if (data.serverContent) {
+            if (data.serverContent.interrupted) {
+              stopJarvisAudio();
+            }
+            const turn = data.serverContent.modelTurn;
+            if (turn && Array.isArray(turn.parts)) {
+              for (const part of turn.parts) {
+                if (part.inlineData && part.inlineData.data && part.inlineData.mimeType && part.inlineData.mimeType.startsWith("audio/")) {
+                  playPcm24kChunk(part.inlineData.data);
+                }
+              }
+            }
+          }
+        };
+
+        ws.onerror = () => {
+          setStatus("ERROR DE CONEXIÓN", "error", "No se pudo conectar. Verifica tu API Key y conexión.", "TOCA EL ENGRANAJE PARA REVISAR");
+        };
+
+        ws.onclose = (ev) => {
+          disconnectJarvis(ev.reason ? `Sesión cerrada: ${ev.reason}` : undefined);
+        };
+      } catch (err) {
+        setStatus("ERROR", "error", "Error al iniciar la conexión.", err.message);
+      }
+    }
+
+    function disconnectJarvis(customMsg) {
+      state.connected = false;
+      state.setupReady = false;
+      stopMic();
+      stopCamera();
+      stopJarvisAudio();
+      if (state.ws) {
+        try { state.ws.close(); } catch (_) {}
+        state.ws = null;
+      }
+
+      $("reactorWrap").classList.add("offline");
+      $("reactorWrap").classList.remove("speaking");
+      $("coreOrb").textContent = "INICIAR";
+      $("connectBtn").classList.remove("danger");
+      $("connectBtn").classList.add("primary");
+      $("connectBtnLabel").textContent = "CONECTAR";
+      $("micBtn").disabled = true;
+      $("camBtn").disabled = true;
+
+      setStatus(
+        "EN ESPERA",
+        "",
+        customMsg || 'Toca el núcleo o "CONECTAR" para activar a J.A.R.V.I.S.',
+        "VOZ BIDIRECCIONAL + VISIÓN EN VIVO"
+      );
+    }
+
+    /* ===================== EVENTOS DE BOTONES ===================== */
+    $("connectBtn").addEventListener("click", () => {
+      if (state.connected || state.ws) disconnectJarvis();
+      else connectJarvis();
+    });
+
+    $("reactorWrap").addEventListener("click", () => {
+      if (!state.connected && !state.ws) connectJarvis();
+    });
+
+    $("micBtn").addEventListener("click", async () => {
+      if (!state.connected) return;
+      if (state.micActive) {
+        stopMic();
+        setStatus(state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA", "online", "Micrófono silenciado.", "TOCA MICRÓFONO PARA HABLAR");
+      } else {
+        try {
+          await startMic();
+          setStatus(state.camActive ? "EN LÍNEA • VISIÓN" : "EN LÍNEA", "online", "Micrófono activo. Te escucho.", "VOZ EN TIEMPO REAL");
+        } catch (_) {
+          setStatus("SIN MICRÓFONO", "error", "Permite el acceso al micrófono en tu navegador.", "VERIFICA PERMISOS");
+        }
+      }
+    });
+
+    $("camBtn").addEventListener("click", async () => {
+      if (!state.connected) return;
+      if (state.camActive) {
+        stopCamera();
+        setStatus("EN LÍNEA", "online", "Cámara desactivada.", "SOLO VOZ ACTIVA");
+      } else {
+        try {
+          await startCamera();
+        } catch (_) {
+          setStatus("SIN CÁMARA", "error", "Permite el acceso a la cámara en tu navegador.", "VERIFICA PERMISOS");
+        }
+      }
+    });
+
+    $("flipCamBtn").addEventListener("click", async () => {
+      if (!state.camActive) return;
+      state.facingMode = state.facingMode === "user" ? "environment" : "user";
+      try {
+        await startCamera();
+      } catch (_) {}
+    });
+
+    $("textForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = $("textInput").value.trim();
+      if (!text) return;
+      if (!state.connected || !state.setupReady || !state.ws) {
+        setStatus("DESCONECTADO", "error", "Primero presiona CONECTAR para hablar con J.A.R.V.I.S.", "");
+        return;
+      }
+      state.ws.send(JSON.stringify({
+        realtimeInput: { text: text }
+      }));
+      $("hudMessage").textContent = `Tú: "${text}"`;
+      $("textInput").value = "";
+    });
+  </script>
+</body>
+</html>
